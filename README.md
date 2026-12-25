@@ -324,6 +324,7 @@ types, sides, positions, readout groups, eye layout) into `$FLY_DATA`. Expect ex
 | `flybrain/reservoir.py` | generic reservoir readout: spike trace of any neuron population, PCA + linear/logistic readout, cross-validated |
 | `flyreservoir_example.py` | the module above, end to end, on a synthetic task |
 | `experiment.py`, `sweep.py`, `inject.py` | the experiments above |
+| `benchmark/` | real wiring against two degree-preserving shuffles on looming tasks, with a page to watch trials live ([README](benchmark/README.md)) |
 | `flytalk.py` | the talking-flies experiment: two brains coupled through wing song and hearing, a scrambled-wiring control, permutation tests (`pilot`, `run`, `report`, `followup`) |
 | `flybook.py` | turns a `flytalk.py` run into the Flybook feed (`docs/assets/flybook.json`) |
 | `talk/`, `talk-fix/`, `talk-2ms/` | results of the three talking-flies runs (`results.json`; the raw `.npz` recordings are not committed) |
@@ -335,8 +336,10 @@ types, sides, positions, readout groups, eye layout) into `$FLY_DATA`. Expect ex
   odour-like patterns, sensor readings onto neuron groups) are still written per task -- see
   ROADMAP.md for candidate tasks to try it on next.
 * A benchmark: does the real wiring beat randomly rewired copies of itself on the same tasks?
-  The talking-flies control is the first data point, and it points both ways: scrambled wiring
-  carries nothing at 20 ms and as much as the real brain at 2 ms.
+  The talking-flies control points both ways: scrambled wiring carries nothing at 20 ms and as much
+  as the real brain at 2 ms. [`benchmark/`](benchmark/) adds three looming-shadow tasks with a live
+  view: the real wiring wins, and a shuffle that keeps regions nearly matches it on two of the three.
+  Still open: tasks that don't play to a known fly pathway.
 * Learning inside the brain through the mushroom body's dopamine rule, the way real flies learn.
 * ~~A 3-D world~~ built as a prototype in [`world/`](world/)
   ([flyaiworld.com/simulation](https://flyaiworld.com/simulation/)). It runs a separate,

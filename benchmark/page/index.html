@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fly wiring benchmark</title>
+<meta name="claude:search" content="A replay of a benchmark run on the fruit fly connectome. Three glowing brains, one with the fly's real wiring and two with shuffled wiring, see the same looming shadow and a readout guesses what happened. Pick a task, step through recorded trials, slow time down, see which neurons carry the answer, and compare scores. Near-black hologram style with cyan, gold and violet. Also: reservoir computing demo, Drosophila brain simulation viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#05070b;--ink:#e9eef3;--dim:#a3aebb;--holo:#5ff0e0;--a:#ffc152;--b:#b79bff;--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}:focus-visible{outline:2px solid var(--holo);outline-offset:2px}
+main,footer,section{padding-inline:max(20px,calc(50vw - 640px))}
+main{padding-top:18px;min-height:100svh;display:flex;flex-direction:column;gap:12px}
+header{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+h1{font-size:25px;line-height:1.1;font-weight:600;margin:0}h2{font-size:clamp(25px,3.4vw,36px);line-height:1.1;font-weight:600;margin:0 0 12px;max-width:24em;text-wrap:balance}h3{font-size:19px;margin:0 0 4px;font-weight:600}
+.set{display:flex;flex-wrap:wrap;gap:4px}
+.set button{min-height:44px;padding:0 14px;border-radius:99px;color:var(--dim);font-size:15.5px}.set button:hover{color:#fff}.set [aria-pressed=true]{background:rgba(95,240,224,.16);color:#fff}
+#ask{margin:0;color:var(--dim);max-width:76ch}#ask b{color:var(--ink);font-weight:600}
+#stage{position:relative;flex:1;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px;min-height:430px}
+#gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.net{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.net.real{border-color:rgba(95,240,224,.45)}
+.net p{margin:0;font-size:14px;line-height:1.35;color:var(--dim)}
+.view{flex:1;min-height:200px;position:relative;touch-action:pan-y;cursor:grab}
+.tag{position:absolute;left:0;top:0;font-size:13px;color:var(--ink);white-space:nowrap;pointer-events:none;text-shadow:0 0 6px #000,0 0 3px #000}
+.says{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}.says b{font-size:18px;font-weight:600}
+.belief{position:relative;height:12px;margin:7px 0 5px;border-radius:9px;background:rgba(255,255,255,.09)}
+.belief::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dim)}
+.belief i{position:absolute;top:0;bottom:0;border-radius:9px}
+.ends{display:flex;justify-content:space-between;font-size:13.5px}.ends :first-child{color:var(--a)}.ends :last-child{color:var(--b)}
+#deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding-bottom:16px}
+#play{width:52px;height:52px;border-radius:50%;background:var(--holo);color:#04211e;font-size:0;display:grid;place-items:center}#play svg{width:20px;fill:currentColor}
+#track{position:relative;height:74px;touch-action:none;cursor:ew-resize}#track svg{width:100%;height:100%;display:block;overflow:visible}
+#track text{font-size:13px;fill:var(--dim)}
+#deck .set button{min-width:40px;padding:0 10px}
+#note{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}
+section{padding-block:44px;border-top:1px solid var(--line)}
+section p{max-width:68ch;margin:0 0 12px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}
+.charts svg{width:100%;height:230px;display:block;overflow:visible}.charts text{font-size:13px;fill:var(--dim)}
+.charts dl{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 14px;font-size:14.5px;font-variant-numeric:tabular-nums}.charts dt{font-weight:400}.charts dd{margin:0;text-align:right}.charts .h{color:var(--dim);font-size:13.5px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 44px}
+footer{padding-block:22px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}a{color:var(--holo)}
+@media(max-width:860px){
+ #stage{grid-template-columns:1fr 1fr;flex:none}.net.real{grid-column:1/-1}.real .view{min-height:270px}.net{padding:10px 11px}
+ .charts,.cols{grid-template-columns:1fr}#deck{grid-template-columns:auto minmax(0,1fr)}#speeds{grid-column:1/-1}
+ .says{flex-direction:column;gap:0}.real .says{flex-direction:row}
+}
+</style></head><body>
+<main>
+<header><h1>Fly wiring benchmark</h1><div class="set" id="tasks" aria-label="Task"></div></header>
+<p id="ask">Loading the recorded run</p>
+<div id="stage"><canvas id="gl" aria-hidden="true"></canvas></div>
+<div id="deck">
+ <button id="play" aria-label="Play or pause"></button>
+ <div id="track" role="slider" tabindex="0" aria-label="Time in the trial" aria-valuemin="0"></div>
+ <div class="set" id="speeds" aria-label="Playback speed"></div>
+ <div class="set" id="trials" style="grid-column:1/-1" aria-label="Trial and view"></div>
+ <p id="note"></p>
+</div>
+</main>
+<section id="scores"><h2 id="finding"></h2><p id="reading"></p><div class="charts" id="charts"></div></section>
+<section><h2>What one trial does</h2><div class="cols">
+<div><h3>A shadow, sent to real cells</h3><p>The looming detectors LC4 and LPLC2 fire when something swells in front of the fly. Each trial pushes on those 311 cells directly, on the left, the right or both, at a random strength. The eye itself is skipped, because this simple model can't carry a signal through it.</p></div>
+<div><h3>The brain runs, untouched</h3><p>All 166,700 neurons and 25 million connections are simulated for 1.1 seconds in steps of 20 ms. Nothing inside the brain is trained.</p></div>
+<div><h3>A readout listens at the exit</h3><p>1,316 descending neurons carry orders from the brain to the body. A small linear readout sees only how often each fired in the last 100 ms. It learns from 100 trials, then is scored on 60 new ones.</p></div>
+<div><h3>Two shuffled brains take the same test</h3><p>They get the same input, the same background noise and their own trained readout. Each neuron keeps its number of inputs and outputs, its sign and its total input strength. In "same regions" a connection lands on a random cell of the same broad class and side. In "fully random" it can land on almost any cell.</p></div>
+</div></section>
+<section><h2>What this does not show</h2><div class="cols">
+<p>The test plays to the fly's strengths. Looming cells connect directly to escape neurons such as the giant fiber, so the real wiring has a short cut that shuffling destroys. A win here says that path is specific. It does not say a fly brain is a better general computer than a random network.</p>
+<p>"Which came first" and "growing or shrinking" can both be answered from what is happening in the last moments of the stimulus, so they are weak tests of memory. The "just after" scores and the curves above show how quickly the answer fades once the stimulus stops.</p>
+<p>Every neuron is the same simplified unit, and the shuffled brains fire somewhat more overall (the rates are listed above). The settings were calibrated on the real wiring by the simulator's authors, and were not tuned again for the shuffled ones.</p>
+<p>There is only one real connectome, so its five runs differ in trials and noise, not in wiring. Each shuffled run is a new shuffle.</p>
+</div></section>
+<section><h2>Others have asked this before</h2><p>This page is a replication you can watch, on one specific task. The question is not new, and published answers depend on the task and on what the real wiring is compared with.</p><div class="cols">
+<div><h3>Often in the fly's favour</h3><p><a href="https://arxiv.org/abs/2201.09359">Morra and Daley (2022)</a> used fly wiring to predict chaotic time series. It either beat a random network or varied less between runs. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12109256/">Costi and colleagues (2025)</a> found it resisted overfitting better than standard random networks.</p></div>
+<div><h3>But the control matters</h3><p><a href="https://arxiv.org/html/2604.04033">Dhiman (2026)</a> decoded moving edges and found an early advantage that vanished under a shared random starting point and shuffles that keep each neuron's connection counts. Both shuffles here keep those counts. Unlike that study, nothing inside these networks is trained.</p></div>
+</div></section>
+<footer>Wiring: MaleCNS v1.0, FlyEM (HHMI Janelia), University of Cambridge, MRC LMB and Google Research, CC BY 4.0. Simulator: flybrain. The page draws 40,000 of the neurons, all with a known cell body position, seen from above with the head at the top.</footer>
+<script src="app.js"></script>
+</body></html>
