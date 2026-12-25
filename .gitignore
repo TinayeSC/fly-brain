@@ -48,3 +48,6 @@ build/
 
 # billboard ad drafts (local only)
 billboard/
+
+# Benchmark recordings (benchmark/run.py suite)
+benchmark/out/
